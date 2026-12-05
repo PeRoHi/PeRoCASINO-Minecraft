@@ -37,6 +37,10 @@ public class DepositCommand implements CommandExecutor {
 
         int amount = mainHand.getAmount();
         if (!economyManager.tryDepositWallet(player.getUniqueId(), amount)) {
+            if (economyManager.isLoadFailed(player.getUniqueId())) {
+                player.sendMessage(ChatColor.RED + "経済データの読込に失敗したため、預け入れできません。");
+                return true;
+            }
             player.sendMessage(ChatColor.RED + "財布が上限のため預け入れできません。");
             return true;
         }

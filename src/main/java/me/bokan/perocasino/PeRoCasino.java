@@ -35,6 +35,9 @@ public class PeRoCasino extends JavaPlugin {
         PlayerDataStore store = new PlayerDataStore(getDataFolder().toPath().resolve("players"), getLogger());
         economyManager.attachStore(store);
         economyManager.loadAll();
+        if (economyManager.isListingFailed()) {
+            getLogger().severe("players ディレクトリを列挙できませんでした。起動時の一括読込はスキップします（空店扱いしません）。個別アクセスはディスクを見ます。");
+        }
         if (!economyManager.loadFailedIds().isEmpty()) {
             getLogger().severe("壊れたプレイヤー経済ファイルがあります。該当UUIDは残高操作を拒否し、ファイルを上書きしません。");
         }
@@ -45,18 +48,19 @@ public class PeRoCasino extends JavaPlugin {
 
         slotMachineService = new SlotMachineService(this, economyManager);
 
-        // LOAN GUI リスナー → カジノメインリスナーへ渡す
+        // LOAN / ルーレットベット → カジノメインへ渡す
         LoanMenuListener loanListener = new LoanMenuListener(economyManager, this);
         getServer().getPluginManager().registerEvents(loanListener, this);
-        getServer().getPluginManager().registerEvents(new CasinoMenuListener(loanListener, this, slotMachineService), this);
 
         // 財布システム（スロット8: 引き出し口 / スロット35: 専用バンドル）
         getServer().getPluginManager().registerEvents(new WalletListener(economyManager, this), this);
 
-        // 【追加】ルーレットのリスナーを登録
+        // ルーレットのリスナーを登録（メインメニュー ROULETTE ボタンからも開く）
         RouletteBetMenuListener betListener = new RouletteBetMenuListener(this, economyManager);
         getServer().getPluginManager().registerEvents(betListener, this);
         getServer().getPluginManager().registerEvents(new RouletteInteractListener(this, betListener), this);
+        getServer().getPluginManager().registerEvents(
+                new CasinoMenuListener(loanListener, betListener, this, slotMachineService), this);
 
         rouletteHubService = new RouletteHubService(this, economyManager, betListener);
         rouletteHubService.runTaskTimer(this, 0L, 1L);

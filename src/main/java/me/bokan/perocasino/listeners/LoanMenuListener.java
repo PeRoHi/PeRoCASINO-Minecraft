@@ -202,11 +202,15 @@ public class LoanMenuListener implements Listener {
                     .runTask(plugin, () -> openBorrowGui(player));
             case 15 -> {
                 int debt = economyManager.getDebt(player.getUniqueId());
+                int wallet = economyManager.getWalletBalance(player.getUniqueId());
+                if (economyManager.isLoadFailed(player.getUniqueId())) {
+                    player.sendMessage("§c経済データを読めないためローン操作はできません。");
+                    return;
+                }
                 if (debt <= 0) {
                     player.sendMessage("§c借金がありません。");
                     return;
                 }
-                int wallet = economyManager.getWalletBalance(player.getUniqueId());
                 if (wallet <= 0) {
                     player.sendMessage("§c財布が空です。ダイヤを入金してから返済してください。");
                     return;
@@ -267,6 +271,10 @@ public class LoanMenuListener implements Listener {
             return;
         }
         if (!economyManager.tryBorrow(uuid, amount)) {
+            if (economyManager.isLoadFailed(uuid)) {
+                player.sendMessage("§c経済データの読込に失敗したため、借入できません。");
+                return;
+            }
             player.sendMessage("§c借入できません（財布または借金が上限です）。");
             return;
         }
@@ -306,6 +314,10 @@ public class LoanMenuListener implements Listener {
 
         int paid = economyManager.tryRepay(uuid, amount);
         if (paid <= 0) {
+            if (economyManager.isLoadFailed(uuid)) {
+                player.sendMessage("§c経済データの読込に失敗したため、返済できません。");
+                return;
+            }
             player.sendMessage("§c返済に失敗しました。残高を確認してください。");
             return;
         }
