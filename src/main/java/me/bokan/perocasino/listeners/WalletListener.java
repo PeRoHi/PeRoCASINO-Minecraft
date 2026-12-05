@@ -125,6 +125,9 @@ public class WalletListener implements Listener {
             }
             int amount = event.getCurrentItem().getAmount();
             if (!economyManager.tryDepositWallet(player.getUniqueId(), amount)) {
+                if (refuseIfUnreadable(player)) {
+                    return;
+                }
                 player.sendMessage("§c財布が上限のため預け入れできません。");
                 return;
             }
@@ -165,6 +168,9 @@ public class WalletListener implements Listener {
 
         int take = Math.min(deposited, cursor.getAmount());
         if (!economyManager.tryDepositWallet(player.getUniqueId(), take)) {
+            if (refuseIfUnreadable(player)) {
+                return;
+            }
             player.sendMessage("§c財布が上限のため預け入れできません。");
             return;
         }
@@ -190,6 +196,10 @@ public class WalletListener implements Listener {
         }
         UUID uuid = player.getUniqueId();
         int wallet = economyManager.getWalletBalance(uuid);
+        // getData が途中で loadFailed を発見したら 0／「残高なし」と見せない
+        if (refuseIfUnreadable(player)) {
+            return;
+        }
         if (wallet <= 0) {
             player.sendMessage("§c財布に残高がありません。");
             return;
@@ -198,6 +208,9 @@ public class WalletListener implements Listener {
 
         if (event.isShiftClick()) {
             if (!economyManager.tryWithdrawWallet(uuid, withdraw)) {
+                if (refuseIfUnreadable(player)) {
+                    return;
+                }
                 player.sendMessage("§c引き出しに失敗しました。");
                 return;
             }
@@ -222,6 +235,9 @@ public class WalletListener implements Listener {
                 return;
             }
             if (!economyManager.tryWithdrawWallet(uuid, withdraw)) {
+                if (refuseIfUnreadable(player)) {
+                    return;
+                }
                 player.sendMessage("§c引き出しに失敗しました。");
                 return;
             }
@@ -243,6 +259,9 @@ public class WalletListener implements Listener {
         if (cursor != null && cursor.getType() == Material.DIAMOND && cursor.getAmount() > 0) {
             int amount = cursor.getAmount();
             if (!economyManager.tryDepositWallet(player.getUniqueId(), amount)) {
+                if (refuseIfUnreadable(player)) {
+                    return;
+                }
                 player.sendMessage("§c財布が上限のため預け入れできません。");
                 return;
             }
@@ -269,6 +288,9 @@ public class WalletListener implements Listener {
             return;
         }
         if (!economyManager.tryDepositWallet(player.getUniqueId(), total)) {
+            if (refuseIfUnreadable(player)) {
+                return;
+            }
             player.sendMessage("§c財布が上限のため預け入れできません。");
             return;
         }

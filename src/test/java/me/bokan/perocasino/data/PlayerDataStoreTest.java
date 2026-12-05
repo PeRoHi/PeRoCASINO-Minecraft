@@ -117,4 +117,23 @@ class PlayerDataStoreTest {
         }
         throw new AssertionError("expected parse failure");
     }
+
+    @Test
+    void absentDirectoryIsEmptyOkNotFailed() {
+        Path missing = temp.resolve("no-such-players");
+        PlayerDataStore store = new PlayerDataStore(missing, Logger.getLogger("test"));
+        PlayerDataStore.ListResult listed = store.listPlayerIds();
+        assertEquals(PlayerDataStore.ListOutcome.ABSENT, listed.outcome());
+        assertTrue(listed.ids().isEmpty());
+    }
+
+    @Test
+    void listPlayerIdsOnRegularDirReturnsOk() throws Exception {
+        PlayerDataStore store = store();
+        Path file = store.fileFor(ID);
+        Files.writeString(file, "wallet: 1\ndebt: 0\n");
+        PlayerDataStore.ListResult listed = store.listPlayerIds();
+        assertEquals(PlayerDataStore.ListOutcome.OK, listed.outcome());
+        assertTrue(listed.ids().contains(ID));
+    }
 }

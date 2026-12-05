@@ -16,11 +16,16 @@ import org.bukkit.plugin.Plugin;
 public class CasinoMenuListener implements Listener {
 
     private final LoanMenuListener loanListener;
+    private final RouletteBetMenuListener rouletteBetListener;
     private final Plugin plugin;
     private final SlotMachineService slotMachineService;
 
-    public CasinoMenuListener(LoanMenuListener loanListener, Plugin plugin, SlotMachineService slotMachineService) {
+    public CasinoMenuListener(LoanMenuListener loanListener,
+                              RouletteBetMenuListener rouletteBetListener,
+                              Plugin plugin,
+                              SlotMachineService slotMachineService) {
         this.loanListener = loanListener;
+        this.rouletteBetListener = rouletteBetListener;
         this.plugin = plugin;
         this.slotMachineService = slotMachineService;
     }
@@ -43,6 +48,9 @@ public class CasinoMenuListener implements Listener {
                 plugin.getServer().getScheduler().runTask(plugin, () -> loanListener.openGui(player));
             case 19 ->
                 plugin.getServer().getScheduler().runTask(plugin, () -> slotMachineService.openGui(player));
+            case 22 ->
+                // 砥石右クリックと同じベット GUI（メニュー上の死んだボタンを塞ぐ）
+                plugin.getServer().getScheduler().runTask(plugin, () -> rouletteBetListener.openBetGui(player));
             case 25 ->
                 plugin.getServer().getScheduler().runTask(plugin, () -> HiLoMenu.open(player));
             case 28 ->

@@ -15,4 +15,13 @@ class LoanInterestScheduleTest {
         // 旧実装 (staleDue + interval) だとまだ過去になり、翌秒に再適用される
         assertTrue(staleDue + LoanInterestSchedule.INTERVAL_MS < now);
     }
+
+    @Test
+    void zeroNextInterestIsDueLikePastDue() {
+        long now = 2_000_000L;
+        assertTrue(LoanInterestSchedule.isInterestDue(0L, now));
+        assertTrue(LoanInterestSchedule.isInterestDue(now - 1, now));
+        assertTrue(!LoanInterestSchedule.isInterestDue(now + 1, now));
+        assertTrue(LoanInterestSchedule.isInterestDue(now, now));
+    }
 }
