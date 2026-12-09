@@ -33,7 +33,12 @@ public class LoanTask extends BukkitRunnable {
             if (debt <= 0) continue;
 
             long nextInterest = economyManager.getNextInterestMillis(uuid);
-            // nextInterest==0（借入直後クラッシュ等でタイマー未設定）も期限到来扱い。
+            // nextInterest==0（借入直後クラッシュ / 旧データでタイマー未設定）は課金せず、
+            // 今から5分後に予約する（旧セーブで即時1回課金しない）。
+            if (nextInterest == 0L) {
+                economyManager.setNextInterestMillis(uuid, LoanInterestSchedule.nextAfterApply(now));
+                continue;
+            }
             if (!LoanInterestSchedule.isInterestDue(nextInterest, now)) continue;
 
             // 10% 利息（最低 +1）。int 溢れは MAX_VALUE キャップ（0 へラップしない）
