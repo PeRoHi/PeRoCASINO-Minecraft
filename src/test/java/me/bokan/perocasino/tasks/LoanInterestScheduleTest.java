@@ -3,6 +3,7 @@ package me.bokan.perocasino.tasks;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LoanInterestScheduleTest {
@@ -17,9 +18,9 @@ class LoanInterestScheduleTest {
     }
 
     @Test
-    void zeroNextInterestIsDueLikePastDue() {
+    void zeroNextInterestIsNotDueButPastDueIs() {
         long now = 2_000_000L;
-        assertTrue(LoanInterestSchedule.isInterestDue(0L, now));
+        assertFalse(LoanInterestSchedule.isInterestDue(0L, now));
         assertTrue(LoanInterestSchedule.isInterestDue(now - 1, now));
         assertTrue(!LoanInterestSchedule.isInterestDue(now + 1, now));
         assertTrue(LoanInterestSchedule.isInterestDue(now, now));
