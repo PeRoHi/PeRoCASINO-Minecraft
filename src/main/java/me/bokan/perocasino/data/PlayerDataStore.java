@@ -23,6 +23,13 @@ public final class PlayerDataStore {
         FAILED
     }
 
+    /** ディレクトリ列挙。欠ディレクトリは空 OK。列挙 IO 失敗は空店と混ぜない。 */
+    public enum ListOutcome {
+        OK,
+        ABSENT,
+        FAILED
+    }
+
     public record Result(Outcome outcome, PlayerData data, String reason) {
         public static Result ok(PlayerData data) {
             return new Result(Outcome.OK, data, null);
@@ -34,6 +41,20 @@ public final class PlayerDataStore {
 
         public static Result failed(String reason) {
             return new Result(Outcome.FAILED, null, reason);
+        }
+    }
+
+    public record ListResult(ListOutcome outcome, List<UUID> ids) {
+        public static ListResult ok(List<UUID> ids) {
+            return new ListResult(ListOutcome.OK, List.copyOf(ids));
+        }
+
+        public static ListResult absent() {
+            return new ListResult(ListOutcome.ABSENT, List.of());
+        }
+
+        public static ListResult failed() {
+            return new ListResult(ListOutcome.FAILED, List.of());
         }
     }
 
@@ -49,11 +70,16 @@ public final class PlayerDataStore {
         return directory.resolve(playerId.toString().toLowerCase(Locale.ROOT) + ".yml");
     }
 
-    public List<UUID> listPlayerIds() {
-        List<UUID> ids = new ArrayList<>();
-        if (!Files.isDirectory(directory)) {
-            return ids;
+    public ListResult listPlayerIds() {
+        if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) {
+            return ListResult.absent();
         }
+        // symlink / 通常ファイル / その他は空店にしない（列挙失敗）
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+            warn("players が通常ディレクトリではありません");
+            return ListResult.failed();
+        }
+        List<UUID> ids = new ArrayList<>();
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(directory, "*.yml")) {
             for (Path path : stream) {
                 String name = path.getFileName().toString();
@@ -67,10 +93,11 @@ public final class PlayerDataStore {
                     warn("スキップ（UUIDでないファイル名）: " + name);
                 }
             }
+            return ListResult.ok(ids);
         } catch (IOException ex) {
-            warn("players ディレクトリを列挙できません: " + ex.getMessage());
+            warn("players ディレクトリを列挙できません");
+            return ListResult.failed();
         }
-        return ids;
     }
 
     public Result load(UUID playerId) {

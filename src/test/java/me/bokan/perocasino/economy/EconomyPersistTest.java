@@ -130,4 +130,30 @@ class EconomyPersistTest {
         assertFalse(economy.tryDepositWallet(ID, 1));
         assertEquals("wallet: nope\ndebt: 1\n", Files.readString(file));
     }
+
+    @Test
+    void listingFailureIsNotTreatedAsEmptyStore() throws Exception {
+        Path players = temp.resolve("players-as-file");
+        Files.writeString(players, "not-a-directory");
+        PlayerDataStore store = new PlayerDataStore(players, Logger.getLogger("test"));
+        EconomyManager economy = new EconomyManager();
+        economy.attachStore(store);
+        economy.loadAll();
+        // 通常ファイルをディレクトリとして開くと列挙は FAILED（空店にしない）
+        assertTrue(economy.isListingFailed());
+        assertTrue(economy.loadFailedIds().isEmpty());
+    }
+
+    @Test
+    void getDataStillLoadsWhenListingWasSkipped() throws Exception {
+        PlayerDataStore store = new PlayerDataStore(temp, Logger.getLogger("test"));
+        Path file = store.fileFor(ID);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, "wallet: 12\ndebt: 0\n");
+        EconomyManager economy = new EconomyManager();
+        economy.attachStore(store);
+        // loadAll なしでもディスク優先
+        assertEquals(12, economy.getWalletBalance(ID));
+        assertFalse(economy.isLoadFailed(ID));
+    }
 }

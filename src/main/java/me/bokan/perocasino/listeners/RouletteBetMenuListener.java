@@ -110,16 +110,9 @@ public class RouletteBetMenuListener implements Listener {
             }
             refreshHiddenBundle(uuid, open);
         }
-        ItemStack[] saved = savedBets.get(uuid);
-        if (saved != null) {
-            for (int slot : BET_SLOTS) {
-                if (slot >= 0 && slot < saved.length) {
-                    saved[slot] = null;
-                }
-            }
-            savedBets.put(uuid, saved);
-        }
-        allInBets.put(uuid, 0);
+        // 空盤面の UUID を精算対象に残さない（メモリ肥大・毎ラウンド空走査を防ぐ）
+        savedBets.remove(uuid);
+        allInBets.remove(uuid);
     }
 
     public void openBetGui(Player player) {
@@ -328,7 +321,7 @@ public class RouletteBetMenuListener implements Listener {
     public void onInventoryClose(InventoryCloseEvent event) {
         if (!event.getView().getTitle().equals(GUI_TITLE)) return;
         UUID uuid = event.getPlayer().getUniqueId();
-        savedBets.put(uuid, event.getInventory().getContents());
+        snapshotBoardIfNeeded(uuid, event.getInventory().getContents());
         if (getHubPhase() != RoulettePhase.BETTING) {
             if (event.getPlayer() instanceof Player player) {
                 player.sendMessage("§cルーレット進行中はGUIを閉じられません。");
@@ -350,8 +343,35 @@ public class RouletteBetMenuListener implements Listener {
         UUID uuid = event.getPlayer().getUniqueId();
         Inventory open = openBetInventories.remove(uuid);
         if (open != null) {
-            savedBets.put(uuid, open.getContents());
+            snapshotBoardIfNeeded(uuid, open.getContents());
         }
+    }
+
+    /** チップ／鉱石／all-in／未払があるときだけ savedBets に残す。 */
+    private void snapshotBoardIfNeeded(UUID uuid, ItemStack[] contents) {
+        if (getUnpaidPayout(uuid) > 0
+                || allInBets.getOrDefault(uuid, 0) > 0
+                || hasBoardStake(contents)) {
+            savedBets.put(uuid, contents);
+            return;
+        }
+        savedBets.remove(uuid);
+    }
+
+    private static boolean hasBoardStake(ItemStack[] contents) {
+        if (contents == null) {
+            return false;
+        }
+        for (int slot : BET_SLOTS) {
+            if (slot < 0 || slot >= contents.length) {
+                continue;
+            }
+            ItemStack stack = contents[slot];
+            if (stack != null && stack.getType() != Material.AIR && stack.getAmount() > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void returnAllChips() {

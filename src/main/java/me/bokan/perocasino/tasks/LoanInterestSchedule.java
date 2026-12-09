@@ -12,4 +12,15 @@ public final class LoanInterestSchedule {
     public static long nextAfterApply(long nowMillis) {
         return nowMillis + INTERVAL_MS;
     }
+
+    /**
+     * 利息適用すべきか。過去期限は due。nextInterest==0（タイマー未設定）は due ではなく、
+     * 呼び出し側が今から INTERVAL 後に予約する。debt==0 の判定も呼び出し側。
+     */
+    public static boolean isInterestDue(long nextInterestMillis, long nowMillis) {
+        if (nextInterestMillis == 0L) {
+            return false;
+        }
+        return nowMillis >= nextInterestMillis;
+    }
 }

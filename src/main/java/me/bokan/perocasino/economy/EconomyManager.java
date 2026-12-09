@@ -18,6 +18,7 @@ public class EconomyManager {
 
     private final Map<UUID, PlayerData> playerDataMap = new ConcurrentHashMap<>();
     private final Set<UUID> loadFailed = ConcurrentHashMap.newKeySet();
+    private volatile boolean listingFailed;
     private PlayerDataStore store;
 
     public void attachStore(PlayerDataStore store) {
@@ -28,15 +29,29 @@ public class EconomyManager {
         return loadFailed.contains(playerId);
     }
 
+    /** players ディレクトリの列挙に失敗した（空店と混ぜない）。個別 getData はディスクを見る。 */
+    public boolean isListingFailed() {
+        return listingFailed;
+    }
+
     public Set<UUID> loadFailedIds() {
         return Set.copyOf(loadFailed);
     }
 
     public void loadAll() {
+        listingFailed = false;
         if (store == null) {
             return;
         }
-        for (UUID id : store.listPlayerIds()) {
+        PlayerDataStore.ListResult listed = store.listPlayerIds();
+        if (listed.outcome() == PlayerDataStore.ListOutcome.FAILED) {
+            listingFailed = true;
+            return;
+        }
+        if (listed.outcome() == PlayerDataStore.ListOutcome.ABSENT) {
+            return;
+        }
+        for (UUID id : listed.ids()) {
             PlayerDataStore.Result result = store.load(id);
             if (result.outcome() == PlayerDataStore.Outcome.FAILED) {
                 loadFailed.add(id);
