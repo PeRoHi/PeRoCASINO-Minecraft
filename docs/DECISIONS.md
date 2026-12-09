@@ -25,6 +25,6 @@ Assumes for the economy-integrity change. Game payout rates and match rules are 
 - Wallet/loan GUI checks loadFailed after the same eligibility guards as the action, then refuses with a generic unread message (not a 0 balance).
 - After an economy read/mutate that can discover loadFailed mid-call (`getWalletBalance` / `tryDepositWallet` / etc.), UI re-checks `isLoadFailed` before saying “残高なし” / “上限”. HUD and `/balance` do the same so a newly discovered failure is not shown as zeros.
 - `players/` listing: missing path → empty OK (ABSENT). Symlink / non-directory leaf / directory stream IO failure → FAILED (not an empty store). `loadAll` sets `listingFailed`, logs severe, and skips bulk load. Per-player `getData` still loads disk before allocating zeros.
-- Debt with `next-interest-millis == 0` (crash between borrow and timer persist, or legacy YAML) is treated as interest-due once per task tick, then scheduled at now+5 minutes — same cadence as stale past-due.
+- Debt with `next-interest-millis == 0` (crash between borrow and timer persist, or legacy YAML) is not charged immediately; the task schedules the first interest at now+5 minutes (no surprise one-time charge on legacy saves). Stale past-due charges once, then now+5 minutes.
 - Roulette `clearSettledBoard` removes `savedBets` / `allIn` map entries. Close/quit only snapshots into `savedBets` when board stake, all-in, or unpaid remains, so settled empty boards do not stay in `idsForSettlement`.
 - Casino main menu slot 22 (ROULETTE) opens the same bet GUI as the hub grindstone right-click.
